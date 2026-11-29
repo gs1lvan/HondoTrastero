@@ -772,18 +772,17 @@ function openForm(type=tab,item=null){
 
  if(type==='ubicaciones'){
   const extra=elem('details','space-extra-fields');
-  const summary=elem('summary','form-label','Descripción | Espacio superior');
+  const summary=elem('summary','form-label','Descripción');
   summary.style.cursor='pointer';
   const fields=elem('div','vstack gap-3 mt-3');
   fields.append(inputField('fieldDesc','Descripción',item?.descripcion||'','text',false));
-  fields.append(selectField('fieldParent','Espacio superior',data.ubicaciones.filter(x=>x.id!==item?.id),true,item?.ubicacion_padre_id));
   fields.addEventListener('invalid',()=>{extra.open=true},true);
   extra.append(summary,fields);root.append(extra);
  }
  if(type==='ubicaciones'&&item?.id){
   root.append(spaceBoxesField(item));
   show('saveBtn',false);
-  const initial={fieldName:$('fieldName').value,fieldDesc:$('fieldDesc').value,fieldParent:$('fieldParent').value};
+  const initial={fieldName:$('fieldName').value,fieldDesc:$('fieldDesc').value};
   const refreshSave=()=>show('saveBtn',Object.keys(initial).some(id=>$(id).value!==initial[id]));
   for(const id of Object.keys(initial)){
    $(id).addEventListener('input',refreshSave);
@@ -1441,7 +1440,6 @@ $('editForm').addEventListener('submit',async e=>{
  const automaticName=type==='objetos'&&!id&&!name;
  if(!name&&!automaticName){alertMsg('El nombre es obligatorio');return}
  const payload={nombre:name,descripcion:$('fieldDesc').value.trim()||null};
- if(type==='ubicaciones')payload.ubicacion_padre_id=$('fieldParent').value||null;
  if(type==='cajas'){
   payload.ubicacion_id=$('fieldLocation').value||null;
   const icon=SUBSPACE_ICONS.find(x=>x[0]===$('fieldName').dataset.subspaceIcon);
