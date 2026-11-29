@@ -1057,7 +1057,114 @@ function moveSpace(id,direction){
   alertMsg('No se pudo recordar el orden de los espacios en este dispositivo.');return;
  }
  render();
- $('spaceMove'+(direction<0?'Up':'Down')+id)?.focus({preventScroll:true});
+ $(listMode==='teselas'?'spaceTileMenu'+id:'spaceMove'+(direction<0?'Up':'Down')+id)?.focus({preventScroll:true});
+}
+function spaceInventory(space){
+ const boxes=data.cajas.filter(box=>box.ubicacion_id===space.id)
+  .sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+ const directObjects=data.objetos.filter(obj=>obj.ubicacion_id===space.id&&!obj.caja_id);
+ const boxIds=new Set(boxes.map(box=>box.id));
+ const objectCount=directObjects.length+data.objetos.filter(obj=>boxIds.has(obj.caja_id)).length;
+ return {boxes,directObjects,objectCount};
+}
+function tileToggle(label,id,panelId,open,action){
+ const button=elem('button','space-tile-toggle');button.type='button';button.id=id;
+ button.setAttribute('aria-expanded',String(open));button.setAttribute('aria-controls',panelId);
+ button.append(elem('span','',label));
+ const chevron=elem('span','tile-chevron');chevron.setAttribute('aria-hidden','true');button.append(chevron);
+ button.addEventListener('click',action);return button;
+}
+function closeSpaceTileMenus(except){
+ document.querySelectorAll('.space-tile-menu[open]').forEach(menu=>{if(menu!==except)menu.open=false});
+}
+document.addEventListener('click',event=>{
+ if(!event.target.closest('.space-tile-menu'))closeSpaceTileMenus();
+});
+function spaceTileMenu(space){
+ const menu=elem('details','space-tile-menu');
+ const trigger=elem('summary','space-tile-menu-trigger','⋮');trigger.id='spaceTileMenu'+space.id;
+ trigger.setAttribute('aria-label','Opciones de '+space.nombre);menu.append(trigger);
+ const options=elem('div','space-tile-menu-options');
+ const all=orderedSpaces(),index=all.findIndex(item=>item.id===space.id);
+ for(const [direction,label] of [[-1,'Subir'],[1,'Bajar']]){
+  const button=elem('button','space-tile-menu-action',label);button.type='button';
+  button.disabled=direction<0?index===0:index===all.length-1;
+  button.setAttribute('aria-label',label+' '+space.nombre);
+  button.addEventListener('click',()=>moveSpace(space.id,direction));options.append(button);
+ }
+ const remove=elem('button','space-tile-menu-action space-tile-delete','Eliminar');remove.type='button';
+ remove.addEventListener('click',()=>{menu.open=false;removeItem('ubicaciones',space)});
+ options.append(remove);menu.append(options);
+ menu.addEventListener('toggle',()=>{if(menu.open){closeSpaceTileMenus(menu);menu.closest('.space-tile').classList.add('menu-open')}else menu.closest('.space-tile').classList.remove('menu-open')});
+ menu.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){event.preventDefault();menu.open=false;trigger.focus()}
+ });
+ return menu;
+}
+function spaceTilePanel(space,column){
+ const {boxes,directObjects}=spaceInventory(space);
+ const panel=elem('section','space-tile-panel');panel.id='spaceTilePanel'+space.id;
+ panel.dataset.column=column;panel.setAttribute('aria-labelledby','spaceTilePanelTitle'+space.id);
+ const header=elem('div','space-tile-panel-header');
+ const title=elem('h2','space-tile-panel-title','Subespacios de '+space.nombre);title.id='spaceTilePanelTitle'+space.id;
+ const close=elem('button','space-tile-close','Cerrar');close.type='button';close.setAttribute('aria-label','Cerrar contenido de '+space.nombre);
+ close.addEventListener('click',()=>{expandedSpaces.clear();render();$('spaceTileToggle'+space.id)?.focus({preventScroll:true})});
+ header.append(title,close);panel.append(header);
+ const groups=boxes.map(box=>({id:box.id,box,...splitSubspaceName(box.nombre),objects:data.objetos.filter(obj=>obj.caja_id===box.id)}));
+ if(directObjects.length)groups.push({id:'sin-subespacio:'+space.id,name:'Sin subespacio',objects:directObjects});
+ const active=groups.find(group=>expandedSubspaces.has(group.id));
+ if(!groups.length)panel.append(elem('p','space-tile-empty','Este espacio todavía no tiene subespacios ni objetos.'));
+ for(let offset=0;offset<groups.length;offset+=2){
+  const pair=groups.slice(offset,offset+2),row=elem('div','space-subspace-row');
+  for(const group of pair){
+   const open=group===active,card=elem('article','space-subspace-tile');card.classList.toggle('selected',open);
+   const name=elem(group.box?'button':'div','space-subspace-name');
+   if(group.box){name.type='button';name.setAttribute('aria-label','Editar subespacio '+group.name);name.addEventListener('click',()=>openForm('cajas',group.box))}
+   if(group.icon)name.append(subspaceIcon(group.icon));name.append(elem('span','',group.name));
+   card.append(name,elem('div','space-tile-counts',group.objects.length+' '+(group.objects.length===1?'objeto':'objetos')));
+   card.append(tileToggle(open?'Ocultar objetos':'Ver objetos','subspaceTileToggle'+group.id,'subspaceTilePanel'+group.id,open,()=>{
+    for(const sibling of groups)expandedSubspaces.delete(sibling.id);
+    if(!open)expandedSubspaces.add(group.id);
+    render();$('subspaceTileToggle'+group.id)?.focus({preventScroll:true});
+   }));
+   row.append(card);
+  }
+  if(pair.includes(active)){
+   const objects=elem('section','space-objects-panel');objects.id='subspaceTilePanel'+active.id;
+   objects.dataset.column=pair.indexOf(active);objects.setAttribute('aria-label','Objetos de '+active.name);
+   objects.append(elem('h3','space-tile-panel-title','Objetos de '+active.name));
+   const list=elem('div','subspace-object-list records-tiles');
+   const sorted=[...active.objects].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{sensitivity:'base',numeric:true}));
+   list.append(...sorted.map(inventoryTile));objects.append(list);
+   if(!sorted.length)objects.append(elem('p','space-tile-empty','Sin objetos guardados'));
+   row.append(objects);
+  }
+  panel.append(row);
+ }
+ return panel;
+}
+function renderSpaceTiles(rows,root){
+ const active=rows.find(space=>expandedSpaces.has(space.id));
+ for(let offset=0;offset<rows.length;offset+=2){
+  const pair=rows.slice(offset,offset+2),row=elem('div','space-tile-row');
+  for(const space of pair){
+   const open=space===active,{boxes,objectCount}=spaceInventory(space);
+   const card=elem('article','record space-tile');card.dataset.spaceId=space.id;card.classList.toggle('selected',open);
+   const header=elem('div','space-tile-header');
+   const name=elem('button','space-tile-name',space.nombre);name.type='button';name.setAttribute('aria-label','Editar espacio '+space.nombre);
+   name.addEventListener('click',()=>openForm('ubicaciones',space));header.append(name,spaceTileMenu(space));
+   const counts=elem('div','space-tile-counts');
+   counts.append(elem('div','',boxes.length+' '+(boxes.length===1?'subespacio':'subespacios')),
+    elem('div','',objectCount+' '+(objectCount===1?'objeto':'objetos')));
+   card.append(header,counts,tileToggle(open?'Ocultar contenido':'Ver contenido','spaceTileToggle'+space.id,'spaceTilePanel'+space.id,open,()=>{
+    expandedSpaces.clear();if(!open)expandedSpaces.add(space.id);
+    render();$('spaceTileToggle'+space.id)?.focus({preventScroll:true});
+   }));row.append(card);
+  }
+  if(pair.includes(active))row.append(spaceTilePanel(active,pair.indexOf(active)));
+  root.append(row);
+ }
+ observeTilePhotos(root);
 }
 function subspaceContents(box,label){
  return objectContents(box.id,data.objetos.filter(obj=>obj.caja_id===box.id),label);
@@ -1186,7 +1293,10 @@ function inventoryTile(item){
 function render(){
  tilePhotoObserver?.disconnect();
  const showTiles=tab==='objetos'&&listMode==='teselas';
+ const showSpaceTiles=tab==='ubicaciones'&&listMode==='teselas';
  $('records').classList.toggle('records-tiles',showTiles);
+ $('records').classList.toggle('space-tiles-grid',showSpaceTiles);
+ $('appView').classList.toggle('listing-space-tiles',showSpaceTiles);
  $('clearSearch')?.classList.toggle('d-none',!$('search').value);
  $('records').classList.toggle('records-reduced',listMode==='reducido');
  $('appView').classList.toggle('listing-compact',listMode==='reducido');
@@ -1259,6 +1369,7 @@ function render(){
  });
  const root=$('records');root.replaceChildren();show('empty',rows.length===0);
  $('empty').textContent=tab==='cajas'?'Todavía no hay subespacios. Pulsa Añadir subespacio para crear el primero.':'Todavía no hay registros en esta sección.';
+ if(showSpaceTiles){renderSpaceTiles(rows,root);return}
  const entries=tab==='objetos'?inventoryEntries(rows,inventoryOrder):tab==='cajas'?subspaceEntries(rows):rows.map(item=>({item}));
  for(const entry of entries){
   if(entry.heading){
@@ -1372,11 +1483,7 @@ function render(){
   if(tab==='ubicaciones'){
    const contents=elem('details','space-contents subspace-contents');contents.id='spaceContents-'+item.id;
    contents.open=expandedSpaces.has(item.id);
-   const boxes=data.cajas.filter(box=>box.ubicacion_id===item.id)
-    .sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
-   const directObjects=data.objetos.filter(obj=>obj.ubicacion_id===item.id&&!obj.caja_id);
-   const boxIds=new Set(boxes.map(box=>box.id));
-   const objectCount=directObjects.length+data.objetos.filter(obj=>boxIds.has(obj.caja_id)).length;
+   const {boxes,directObjects,objectCount}=spaceInventory(item);
    const countLabel=boxes.length+' '+(boxes.length===1?'subespacio':'subespacios')+' · '+objectCount+' '+(objectCount===1?'objeto':'objetos');
    contents.append(elem('summary','subspace-contents-summary','Ver contenido · '+countLabel));
    const list=elem('div','space-content-list');
