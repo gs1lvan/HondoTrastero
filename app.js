@@ -3,7 +3,11 @@
 const $ = id => document.getElementById(id);
 const config = window.HONDO_CONFIG || {};
 const ready = !!(config.supabaseUrl && config.supabaseAnonKey);
-const client = ready ? window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey) : null;
+// HondaDespensa comparte el host del NAS: la sesión de HondoTrastero necesita su propia clave.
+const client = ready ? window.supabase.createClient(
+ config.supabaseUrl, config.supabaseAnonKey,
+ {auth:{storageKey:'hondotrastero-nas-auth-v1'}}
+) : null;
 const data = {objetos: [], cajas: [], ubicaciones: []};
 let inventoryQuickMode=false;
 let closeQuickCamera=null;
@@ -11,6 +15,7 @@ const names = {objetos:'objeto', cajas:'subespacio', ubicaciones:'espacio'};
 const BUCKET = 'objetos';
 const backupUI=window.HondoBackupUI?.install({
  client,getUser:()=>user,project:config.supabaseUrl?.replace(/\/$/,''),
+ legacyBackupProjects:config.legacyBackupProjects,
  onRestored:async()=>{tilePhotoUrls.clear();sessionObjectSpace='';await load()}
 });
 const tilePhotoUrls=new Map();

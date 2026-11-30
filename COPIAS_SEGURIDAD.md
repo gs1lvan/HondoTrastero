@@ -1,12 +1,20 @@
 # Copias de seguridad de HondoTrastero
 
-El destino verificado en `config.js` es **`zdohjcvmhluhalwbrphn`**, del repositorio `gs1lvan/HondoTrastero`.
+El destino configurado en `config.js` es **`https://debian.tail8a6219.ts.net:8443`**, la instancia privada del NAS de HondoTrastero. El código continúa en `gs1lvan/HondoTrastero` y GitHub Pages; los datos, usuarios y fotografías están en el NAS.
 
 ## Activación
 
-La creación y comprobación de ZIP funciona con las tablas actuales. Para habilitar la restauración y las lecturas consistentes, ejecutar **una vez** `04_copias_seguridad.sql` en el editor SQL del proyecto **zdohjcvmhluhalwbrphn**. No modifica tablas, datos ni políticas de acceso. Crea dos funciones que respetan los permisos del usuario conectado (`SECURITY INVOKER`). Se puede repetir.
+La creación y comprobación de ZIP funciona con las tablas actuales. Para habilitar la restauración y las lecturas consistentes, ejecutar **una vez** `04_copias_seguridad.sql` en el editor SQL de **la instancia de HondoTrastero del NAS**. No modifica tablas, datos ni políticas de acceso. Crea dos funciones que respetan los permisos del usuario conectado (`SECURITY INVOKER`). Se puede repetir.
 
 La función de restauración comprueba que el proyecto indicado por la aplicación y el emisor de la sesión autenticada corresponden a ese proyecto. No acepta una sesión de otro proyecto. Si se migra legítimamente la aplicación, hay que revisar y actualizar este destino explícitamente.
+
+## Migración al NAS
+
+- El equipo debe tener Tailscale conectado y acceso a `https://debian.tail8a6219.ts.net:8443`.
+- `legacyBackupProjects` permite comprobar ZIP del proyecto anterior **`https://zdohjcvmhluhalwbrphn.supabase.co`**. Solo se acepta ese origen anterior y la misma cuenta (mismo identificador de usuario), conservando las comprobaciones de formato, archivos y hashes.
+- Los ZIP nuevos identifican el NAS como origen. Al restaurar un ZIP antiguo, la petición se envía al NAS e incluye el proyecto actual; el SQL exige tanto esa URL como el emisor `https://debian.tail8a6219.ts.net:8443/auth/v1`. La lista de orígenes anteriores no autoriza otros destinos ni otros usuarios.
+- La sesión usa una clave de almacenamiento propia de HondoTrastero para separarla de HondaDespensa, que comparte el nombre del servidor.
+- La copia técnica de la migración está en `/srv/supabase/hondotrastero/copias/origen-20261130-190842/`. Incluye los SQL y las 139 fotografías verificadas; estos archivos privados permanecen en el NAS.
 
 ## Uso
 
@@ -26,7 +34,7 @@ La aplicación solicita una copia previa descargada, pero un navegador no puede 
 - Se conservan identificadores, relaciones, palabras clave, descripciones y los demás campos de las filas. Los disparadores del servidor pueden actualizar fechas de modificación al restaurar.
 - El catálogo de categorías es compartido. Se añaden las categorías que falten; las categorías existentes y sus nombres se mantienen. No se borran categorías compartidas que no estén en la copia. Un conflicto con la restricción de nombres únicos aborta la transacción.
 - No se incluyen usuarios de Auth, contraseñas, tokens, políticas, esquema SQL, claves, archivos huérfanos del almacenamiento ni configuración interna de Supabase. La recuperación completa de infraestructura necesita además una copia técnica del servicio.
-- La restauración sustituye el inventario visible; no combina inventarios ni restaura en otra cuenta/proyecto.
+- La restauración sustituye el inventario visible; no combina inventarios ni restaura en otra cuenta. El servidor de destino es siempre el configurado actualmente.
 - Las fotos actuales no se sobrescriben ni se borran durante la restauración. Las fotos anteriores y las de intentos fallidos pueden quedar sin referencia y ocupar almacenamiento. No eliminarlas automáticamente: una respuesta perdida podría corresponder a una restauración que sí terminó.
 - Procesamiento del ZIP en memoria: límite de **512 MB** de contenido, fotos de hasta **20 MB** y `datos.json` de hasta **25 MB**. Para inventarios mayores conviene un proceso de copia en servidor.
 - No son copias programadas: el usuario debe descargar el ZIP. Los hashes detectan daños, pero no son una firma de autenticidad ni cifran el archivo. El ZIP contiene datos y fotos privados.

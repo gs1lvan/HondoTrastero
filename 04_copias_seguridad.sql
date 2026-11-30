@@ -1,6 +1,6 @@
 -- HondoTrastero · copias y restauración, versión 1.
--- DESTINO: proyecto zdohjcvmhluhalwbrphn (config.js de gs1lvan/HondoTrastero).
--- Abrir https://supabase.com/dashboard/project/zdohjcvmhluhalwbrphn/sql/new
+-- DESTINO: instancia del NAS de HondoTrastero (config.js de gs1lvan/HondoTrastero).
+-- Abrir el SQL Editor del panel https://debian.tail8a6219.ts.net:8443
 -- Ejecutar una vez en Supabase > SQL Editor. Puede repetirse.
 -- No cambia tablas, registros, políticas ni permisos del inventario.
 -- Las funciones usan los permisos y las políticas del usuario conectado.
@@ -31,9 +31,9 @@ DECLARE
  user_uuid uuid := auth.uid();
 BEGIN
  IF user_uuid IS NULL THEN RAISE EXCEPTION 'Es necesario iniciar sesión.'; END IF;
- IF payload->>'project' IS DISTINCT FROM 'https://zdohjcvmhluhalwbrphn.supabase.co'
- OR auth.jwt()->>'iss' IS DISTINCT FROM 'https://zdohjcvmhluhalwbrphn.supabase.co/auth/v1' THEN
-  RAISE EXCEPTION 'Destino incorrecto: esta restauración sólo corresponde al proyecto de HondoTrastero zdohjcvmhluhalwbrphn.';
+ IF payload->>'project' IS DISTINCT FROM 'https://debian.tail8a6219.ts.net:8443'
+ OR auth.jwt()->>'iss' IS DISTINCT FROM 'https://debian.tail8a6219.ts.net:8443/auth/v1' THEN
+  RAISE EXCEPTION 'Destino incorrecto: esta restauración sólo corresponde al NAS de HondoTrastero.';
  END IF;
  IF payload->>'app' IS DISTINCT FROM 'HondoTrastero'
  OR payload->>'version' IS DISTINCT FROM '1'
