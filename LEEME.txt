@@ -1,14 +1,16 @@
-HONDOTRASTERO - Primera versión Bootstrap 5
+HONDOTRASTERO - Inventario compartido
 
-1. En Supabase > Project Settings > API, copia Project URL y la clave PUBLICA (anon o publishable).
-2. Abre config.js y pega esos dos valores entre las comillas.
-   NUNCA pegues una clave secret ni service_role.
-3. Sube index.html, styles.css, app.js, config.js y manifest.webmanifest a la raíz de un repositorio de GitHub Pages.
-4. Accede a la página HTTPS e inicia sesión con los usuarios ya existentes en Supabase Auth.
-5. No hay formulario de registro de usuarios.
+Código: https://github.com/gs1lvan/HondoTrastero
+Aplicación: https://gs1lvan.github.io/HondoTrastero/
+Datos, usuarios y fotos: https://debian.tail8a6219.ts.net:8443
 
-FUNCIONES: inicio/cierre de sesión; consulta, creación, edición y eliminación de ubicaciones, cajas y objetos; búsqueda; cantidad; recordar última ubicación por usuario y dispositivo.
+1. Conecta Tailscale en el ordenador o móvil y abre la aplicación.
+2. Inicia sesión con tu cuenta de HondoTrastero. Las dos cuentas migradas conservan el inventario compartido.
+3. Las fotografías se guardan en el bucket privado objetos del NAS. GitHub contiene el código y los recursos de la interfaz.
+4. En Administrar > Copias de seguridad puedes descargar un ZIP con el inventario accesible y sus fotos. COPIAS_SEGURIDAD.md explica la comprobación y restauración.
 
-IMPORTANTE: Las políticas actuales aíslan los datos de cada usuario. NO permiten un inventario compartido. Si quieres compartir un trastero entre ambos usuarios habrá que diseñar permisos de grupo y modificar la base de datos antes.
+config.js contiene la URL y la clave pública de la instancia. Las claves secretas y service_role pertenecen al servidor y no se publican en el frontend.
 
-REQUISITOS: conexión a Internet para Bootstrap, supabase-js y la API de Supabase. No es una PWA offline; el manifest solo configura su presentación al instalarla. La eliminación de ubicaciones/cajas con dependencias puede ser rechazada por PostgreSQL.
+Los ZIP del proyecto anterior zdohjcvmhluhalwbrphn se aceptan mediante la lista explícita legacyBackupProjects, con la misma cuenta. La restauración se realiza en el NAS y conserva sus controles de proyecto y emisor de sesión.
+
+Se necesita conexión a la red privada para el backend y a Internet para las dependencias externas de la interfaz. La aplicación no almacena inventario ni fotos en el service worker para usarlos sin conexión.

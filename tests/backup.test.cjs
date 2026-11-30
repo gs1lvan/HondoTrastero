@@ -98,3 +98,31 @@ test('un RIFF que no es WebP se rechaza aunque el servidor lo etiquete como imag
  const client=clientFor(tables());client.storage.from=()=>({download:async()=>({data:new Blob([wave],{type:'image/webp'})})});
  await assert.rejects(backup.createArchive(client,context,{JSZip}),/Caja de herramientas/);
 });
+
+test('ZIP del proyecto anterior conserva datos y fotos y prepara la restauración en el NAS',async()=>{
+ const previous={...context,project:'https://zdohjcvmhluhalwbrphn.supabase.co'};
+ const current={...context,project:'https://debian.tail8a6219.ts.net:8443',legacyBackupProjects:[previous.project]};
+ const result=await backup.createArchive(clientFor(tables()),previous,{JSZip});
+ const copy=await backup.readArchive(result.archive,current,{JSZip});
+ assert.deepEqual(copy.tables,tables());
+ assert.deepEqual(copy.photos.get('original/foto.jpg').bytes,image);
+ let payload;
+ await backup.restorePreflight({rpc:async(name,args)=>{
+  assert.equal(name,'hondo_restore_backup');assert.equal(args.dry_run,true);
+  payload=args.payload;return {data:{ready:true}};
+ }},current,copy,tables());
+ assert.equal(payload.project,current.project);assert.equal(payload.userId,current.userId);
+ const fresh=await backup.createArchive(clientFor(tables()),current,{JSZip});
+ assert.equal(fresh.manifest.source.project,current.project);
+});
+test('la migración no acepta otros servidores, otras cuentas ni una lista de orígenes mal formada',async()=>{
+ const previous={...context,project:'https://zdohjcvmhluhalwbrphn.supabase.co'};
+ const result=await backup.createArchive(clientFor(tables()),previous,{JSZip});
+ const current={...context,project:'https://debian.tail8a6219.ts.net:8443'};
+ await assert.rejects(backup.readArchive(result.archive,current,{JSZip}),/servidor/);
+ await assert.rejects(backup.readArchive(result.archive,{...current,legacyBackupProjects:['https://otro.supabase.co']},{JSZip}),/servidor/);
+ await assert.rejects(backup.readArchive(result.archive,{...current,legacyBackupProjects:previous.project},{JSZip}),/servidor/);
+ await assert.rejects(backup.readArchive(result.archive,{...current,userId:'otro',legacyBackupProjects:[previous.project]},{JSZip}),/cuenta/);
+ const foreign=await backup.createArchive(clientFor(tables()),{...previous,project:'https://otro.supabase.co'},{JSZip});
+ await assert.rejects(backup.readArchive(foreign.archive,{...current,legacyBackupProjects:[previous.project]},{JSZip}),/servidor/);
+});

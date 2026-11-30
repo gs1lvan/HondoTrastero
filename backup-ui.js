@@ -1,9 +1,9 @@
 /* Interfaz de copias: todas las escrituras requieren confirmación explícita. */
 'use strict';
-window.HondoBackupUI={install({client,getUser,project,onRestored}){
+window.HondoBackupUI={install({client,getUser,project,legacyBackupProjects=[],onRestored}){
  const api=window.HondoBackup,$=id=>document.getElementById(id),dialog=$('backupDialog');
  let busy=false,copy=null,expected=null,precopy=null,downloadUrl=null,ready=false,downloaded=false,activeUser=null;
- const context=()=>({project,userId:getUser()?.id});
+ const context=()=>({project,userId:getUser()?.id,legacyBackupProjects});
  const status=(message,error=false)=>{const el=$('backupStatus');el.textContent=message;el.classList.toggle('text-danger',error)};
  const progress=(message,percent)=>{status(message);$('backupProgress').hidden=false;$('backupProgress').value=percent};
  function sessionGuard(userId){if(getUser()?.id!==userId)throw new Error('La sesión ha cambiado. Vuelve a abrir Copias de seguridad.')}

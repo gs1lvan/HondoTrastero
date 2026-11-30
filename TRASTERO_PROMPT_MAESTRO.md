@@ -7,7 +7,7 @@ Desarrollar una aplicación web responsive denominada **Trastero** para inventar
 ### 2. Arquitectura
 - Frontend: HTML, CSS y JavaScript.
 - Repositorio: GitHub. Publicación: GitHub Pages.
-- Base de datos SQL: mismo servicio que Honda Despensa, pendiente de confirmar.
+- Base de datos SQL, autenticación y fotos: instancia propia de Supabase en el NAS, `https://debian.tail8a6219.ts.net:8443`, accesible mediante Tailscale. HondoTrastero conserva una instancia y una sesión separadas de Honda Despensa.
 - Dos usuarios autenticados, ambos administradores.
 - Diseño responsive; consulta y administración diferenciadas.
 - Los datos se almacenan en backend, no en HTML. Fotografías en almacenamiento protegido.

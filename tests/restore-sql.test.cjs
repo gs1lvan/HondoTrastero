@@ -38,23 +38,32 @@ async function setup(){
   INSERT INTO public.objetos(id,nombre,user_id,ubicacion_id) VALUES ('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee','Objeto ajeno','${other}','dddddddd-dddd-4ddd-8ddd-dddddddddddd');
   INSERT INTO storage.objects(bucket_id,name,owner_id) VALUES ('objetos','${uid}/restauraciones/test/000001.jpg','${uid}');
   SET ROLE authenticated; SET request.jwt.claim.sub='${uid}';
-  SET request.jwt.claims='{"iss":"https://zdohjcvmhluhalwbrphn.supabase.co/auth/v1"}';
+  SET request.jwt.claims='{"iss":"https://debian.tail8a6219.ts.net:8443/auth/v1"}';
  `);
  return db;
 }
 async function snapshot(db){return (await db.query('SELECT public.hondo_backup_snapshot() AS result')).rows[0].result}
 async function restore(db,tables,expected,dry_run=false,userId=uid){
  return (await db.query('SELECT public.hondo_restore_backup($1::jsonb,$2::jsonb,$3) AS result',[
-  JSON.stringify({app:'HondoTrastero',version:1,project:'https://zdohjcvmhluhalwbrphn.supabase.co',userId,tables}),JSON.stringify(expected),dry_run])).rows[0].result;
+  JSON.stringify({app:'HondoTrastero',version:1,project:'https://debian.tail8a6219.ts.net:8443',userId,tables}),JSON.stringify(expected),dry_run])).rows[0].result;
 }
 test('PostgreSQL: restauración atómica, permisos, concurrencia y reversión de errores',async()=>{
  const db=await setup();
  try{
   const initial=await snapshot(db);assert.equal(initial.objetos.length,1);assert.equal(initial.ubicaciones.length,1);
+  const oldPayload={app:'HondoTrastero',version:1,project:'https://zdohjcvmhluhalwbrphn.supabase.co',userId:uid,tables:initial};
+  await assert.rejects(db.query('SELECT public.hondo_restore_backup($1::jsonb,$2::jsonb,true)',[
+   JSON.stringify(oldPayload),JSON.stringify(initial)
+  ]),/Destino incorrecto/);
+  await db.exec(`SET request.jwt.claims='{"iss":"https://zdohjcvmhluhalwbrphn.supabase.co/auth/v1"}'`);
+  await assert.rejects(restore(db,initial,initial,true),/Destino incorrecto/);
+  assert.deepEqual(await snapshot(db),initial);
+  await db.exec(`SET request.jwt.claims='{"iss":"https://debian.tail8a6219.ts.net:8443/auth/v1"}'`);
+
   await db.exec(`SET request.jwt.claims='{"iss":"https://otro-proyecto.supabase.co/auth/v1"}'`);
   await assert.rejects(restore(db,initial,initial),/Destino incorrecto/);
   assert.deepEqual(await snapshot(db),initial);
-  await db.exec(`SET request.jwt.claims='{"iss":"https://zdohjcvmhluhalwbrphn.supabase.co/auth/v1"}'`);
+  await db.exec(`SET request.jwt.claims='{"iss":"https://debian.tail8a6219.ts.net:8443/auth/v1"}'`);
   const target=structuredClone(initial);target.objetos[0].nombre='Taladro recuperado';target.objetos[0].foto_path=uid+'/restauraciones/test/000001.jpg';
   target.ubicaciones.push({...target.ubicaciones[0],id:'ffffffff-ffff-4fff-8fff-ffffffffffff',nombre:'Hijo',ubicacion_padre_id:space});
   target.ubicaciones.reverse();

@@ -113,7 +113,9 @@
  function counts(tables){return {...Object.fromEntries(TABLES.map(name=>[name,tables[name].length])),fotos:new Set(tables.objetos.map(r=>r.foto_path).filter(Boolean)).size}}
  function contextCheck(manifest,context){
   assert(manifest.app==='HondoTrastero'&&manifest.version===1,'El archivo no es una copia compatible de HondoTrastero.');
-  assert(manifest.source?.project===context.project,'La copia pertenece a otro servidor de HondoTrastero.');
+  // La lista de servidores anteriores procede de la configuración, nunca del ZIP.
+  const projects=[context.project,...(Array.isArray(context.legacyBackupProjects)?context.legacyBackupProjects:[])];
+  assert(projects.includes(manifest.source?.project),'La copia pertenece a otro servidor de HondoTrastero.');
   assert(manifest.source?.userId===context.userId,'Inicia sesión con la cuenta que creó esta copia.');
   assert(typeof manifest.createdAt==='string'&&Number.isFinite(Date.parse(manifest.createdAt)),'La fecha de la copia no es válida.');
  }
